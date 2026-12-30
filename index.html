@@ -27,7 +27,10 @@ dialog::backdrop{background:rgba(20,16,12,.55)}#dlgBody{white-space:pre-line}.ro
 details{border:1px solid var(--line);margin:8px 0;padding:0 12px}summary{cursor:pointer;padding:10px 0;font-weight:700;letter-spacing:.08em}
 </style></head><body><main>
 <h1>訂餐系統</h1>
-<nav class="row"><button id="tabOrder" class="go" aria-pressed="true">點餐</button><button id="tabLog" aria-pressed="false">訂單紀錄</button><button id="tabTicket" aria-pressed="false">車票管理</button></nav>
+<nav class="row"><button id="tabOrder" class="go" aria-pressed="true">點餐</button><button id="tabLog" aria-pressed="false">訂單紀錄</button><button id="tabTicket" aria-pressed="false">車票管理</button><button id="tabPay" aria-pressed="false">收帳管理</button></nav>
+<section id="lock" hidden><h2>密碼保護</h2><p id="lockMsg" class="mute" aria-live="polite">讀取中…</p>
+<form id="lockForm" class="row" hidden><input class="grow" type="password" id="pw" placeholder="密碼" autocomplete="off"><input class="grow" type="password" id="pw2" placeholder="再輸入一次" autocomplete="off"><button class="go" id="pwBtn">解鎖</button></form>
+<button id="lockRetry" hidden>重試</button></section>
 <div id="pageOrder">
 <p class="mute">菜單含範例店家資料，可於「菜單管理」修改。</p>
 
@@ -85,9 +88,6 @@ details{border:1px solid var(--line);margin:8px 0;padding:0 12px}summary{cursor:
 <section><h2>車票清單</h2><p id="tSum" class="mute">讀取中…</p><div class="row"><button id="tExport" hidden>匯出車票 Excel</button></div><div id="tList"></div></section>
 </div>
 <div id="pageLog" hidden>
-<section id="lock"><h2>密碼保護</h2><p id="lockMsg" class="mute" aria-live="polite">讀取中…</p>
-<form id="lockForm" class="row" hidden><input class="grow" type="password" id="pw" placeholder="密碼" autocomplete="off"><input class="grow" type="password" id="pw2" placeholder="再輸入一次" autocomplete="off"><button class="go" id="pwBtn">解鎖</button></form>
-<button id="lockRetry" hidden>重試</button></section>
 <div id="logBody" hidden>
 <section><h2>訂餐歷史紀錄</h2>
 <div class="row"><input class="grow" id="fName" placeholder="搜尋姓名、員工編號或餐點"></div>
@@ -95,6 +95,21 @@ details{border:1px solid var(--line);margin:8px 0;padding:0 12px}summary{cursor:
 <section><h2>個人訂餐統計</h2><div id="stats"></div></section>
 </div>
 </div>
+<div id="pagePay" hidden><div id="payBody" hidden>
+<section><h2>誰還沒付清</h2><p id="pOweSum" aria-live="polite"></p><div id="pOwe"></div></section>
+<section><h2>午餐收帳</h2>
+<div class="row"><label>日期 <input type="date" id="pDay"></label><button id="pToday">今日</button><label>狀態 <select id="pFilter"><option>全部</option><option>未付款</option><option>已付款</option></select></label></div>
+<p id="pSum" aria-live="polite">讀取中…</p>
+<p id="pMsg" class="mute" aria-live="polite">送出的訂餐會自動列在這裡。按「收款」輸入實際收到的金額，少收的會繼續記著。</p>
+<div id="pList"></div></section>
+<section><h2>新增收帳</h2>
+<form id="pForm">
+<div class="row">姓名 <input class="grow" id="pName" maxlength="30" required></div>
+<div class="row">內容 <input class="grow" id="pItem" maxlength="60" value="午餐" required></div>
+<div class="row"><label>日期 <input type="date" id="pDate" required></label><label>時間 <input type="time" id="pTime" required></label></div>
+<div class="row"><label>金額 <input type="number" id="pAmount" min="1" required></label><label>狀態 <select id="pPaid"><option>未付款</option><option>已付款</option></select></label><button class="go">新增</button></div>
+</form></section>
+</div></div>
 </main>
 <dialog id="dlg" aria-labelledby="dlgTitle"><h2 id="dlgTitle"></h2><div id="dlgBody"></div>
 <form method="dialog" class="row end"><button value="no" id="dlgNo" autofocus></button><button value="yes" id="dlgYes" class="go"></button></form></dialog>
@@ -123,7 +138,7 @@ window.claude={use:async n=>n==="db"?{doc,collection:c=>collection(c)}:n==="down
 <script>
 const $=id=>document.getElementById(id);
 const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
-let menu=[["阿明便當","排骨飯",100,0],["阿明便當","雞腿飯",120,0],["巷口麵店","牛肉麵",150,1],["巷口麵店","乾麵加蛋",65,0],["小川咖哩","辣味雞肉咖哩",130,1],["小川咖哩","蔬菜咖哩",110,0]].map(([shop,dish,price,spicy],i)=>({id:i+1,shop,dish,price,spicy:!!spicy}));
+let menu=[["阿明便當","排骨飯",100,0],["阿明便當","雞腿飯",120,0],["巷口麵店","牛肉麵",150,1],["巷口麵店","乾麵加蛋",65,0],["小川咖哩","辣味雞肉咖哩",130,1],["小川咖哩","蔬菜咖哩",110,0]].map(([shop,dish,price,spicy],i)=>({id:i+1,shop,dish,price,spicy:!!spicy})).filter(m=>!["阿明便當","巷口麵店","小川咖哩"].includes(m.shop));
 const SHOP="很難吃の麵飯";
 const added=[];
 const put=(list,spicy)=>list.split(",").forEach(x=>{const [dish,price]=x.split(":");added.push({id:101+added.length,shop:SHOP,dish,price:+price,spicy:!!spicy})});
@@ -142,10 +157,43 @@ const DRINKS={
 let drinkId=301;
 for(const [cat,list] of Object.entries(DRINKS))for(const x of list.split(",")){const [n,m,l]=x.split(":");for(const [size,price] of [["中",+m],["大",+l]])added.push({id:drinkId++,shop:"50嵐 新竹南大店",cat,dish:`${n}（${size}）`,price,spicy:false})}
 const INFO={"50嵐 新竹南大店":{tel:"03-5616350",addr:"新竹市東區南大路396號",note:"來店自取買五送一（合計金額不會自動扣除）。❄ 品項不提供溫熱飲。"},"林家排骨":{tel:"03-5612965",addr:"新竹市南大路602號"},"很難吃の麵飯":{tel:"0933-973-490",addr:"新竹市東區武昌街27號"}};
+const MORE={"上野烤肉飯":{
+"烤類":"烤肉飯:115,烤排骨飯:115,烤雞排飯:120,烤雞柳飯:115,烤五花肉飯:120,烤鯖魚飯:120,烤雞腿飯:120,烤豚排飯:120,烤牛柳飯:120",
+"香酥類":"香酥魚排飯:115,香酥排骨飯:115,香酥雞排飯:120,香酥雞柳飯:115,香酥雞腿飯:120,豪大雞排飯:120",
+"黑胡椒":"黑胡椒排骨飯:115,黑胡椒雞排飯:120,黑胡椒雞柳飯:115,黑胡椒雞腿飯:120,黑胡椒豚排飯:120,黑胡椒牛柳飯:120",
+"滷類":"滷雞腿飯:120","飯類":"白飯:15,菜飯:95"},
+"豐華小吃":{
+"乾麵":"葱油拌麵:60,紅油燃麵*:60,麻醬麵:75,紅油擔擔麵*:75",
+"抄手・餛飩":"紅油蝦抄手*:120,紅油鮮肉抄手*:105,乾拌鮮蝦餛飩:110,乾拌鮮肉餛飩:95",
+"湯麵":"紅油擔擔湯麵*:110,蝦肉餛飩湯麵:110,鮮肉餛飩湯麵:100,排骨湯麵:140",
+"炒飯":"蝦仁蛋炒飯:160,寧式排骨飯:165,肉絲蛋炒飯:120,香蔥蛋炒飯:80",
+"湯品":"招牌酸辣湯*:65,蝦肉餛飩湯:110,鮮肉餛飩湯:95",
+"單點":"寧式炸排骨:85,時令燙青菜:80,各式精緻小菜:55,白麵條:25"}};
+MORE["戽斗滷肉飯"]={
+"便當":"滷肉飯便當:95,三層肉便當:100,炸肉便當:100,嘴邊肉便當:100,爌肉飯便當:110,花枝便當:105,大腸便當:105,菜飯便當:70,魚便當（時價）:0",
+"小菜":"滷蛋:20,荷包蛋:20,油豆腐（2塊）:40,油豆腐（1塊）:20,燙豆芽菜:35,燙青菜:55,滷爌肉（2塊）:90,滷爌肉（1塊）:45,大腸（大）:65,大腸（小）:45,花枝（大）:65,花枝（小）:45,三層肉（大）:65,三層肉（小）:45,嘴邊肉（大）:65,嘴邊肉（小）:45,炸肉（大）:65,炸肉（小）:45,蒜泥蚵仔（大）:125,蒜泥蚵仔（小）:85,豬心（大）:65,豬心（小）:45,煎魚（時價）:0",
+"飯類":"滷肉飯（大）:45,滷肉飯（小）:40,白飯（大）:15,白飯（小）:10,爌肉飯（大）:75,爌肉飯（小）:65,肉羹乾飯（大）:65,肉羹乾飯（小）:55,肉羹泡飯:60,蚵仔乾飯:75,蚵仔泡飯:75",
+"麵・米粉・粄條":"油麵（乾）:40,油麵（湯）:40,意麵（乾）:40,意麵（湯）:40,白麵（乾）:40,白麵（湯）:40,米粉（乾）:40,米粉（湯）:40,粄條（乾）:40,粄條（湯）:40,肉羹麵:60,肉羹米粉:60,蚵仔麵:75,蚵仔米粉:75,貢丸麵:50,貢丸米粉:50,滷蛋麵:60,滷蛋米粉:60,餛飩麵:60,餛飩米粉:60",
+"湯類":"竹筍湯（大）:50,竹筍湯（小）:30,白菜滷（大）:65,白菜滷（小）:50,肉羹湯（大）:55,肉羹湯（小）:40,貢丸湯（大）:55,貢丸湯（小）:40,餛飩湯（大）:55,餛飩湯（小）:40,金針肉羹湯（大）:55,金針肉羹湯（小）:40,蚵仔湯（大）:85,蚵仔湯（小）:65,蘿蔔湯（大）:50,蘿蔔湯（小）:30,蘿蔔肉羹（大）:55,蘿蔔肉羹（小）:40",
+"加購":"加麵:15,加飯:10"};
+MORE["東門文昌雞飯"]={
+"飯類":"文昌雞飯:105,雞滷飯:95,滷肉飯:60,雞油飯:20,白飯:20,文昌雞絲飯:105,文昌雞腿飯:150",
+"湯類":"虱目魚丸湯:50,蘿蔔貢丸湯:50,貢丸湯:50,蘿蔔湯:35,雞肉湯:85,雞胗湯:50",
+"小菜":"客家煙腸:60,白菜魯:50,雞胗:50,燙青菜:45,單點雞腿:130,文昌雞切盤（小）:250,文昌雞切盤（大）:480",
+"外帶包裝":"一包貢丸（1斤）:210,一包魚丸（1斤）:210"};
+let moreId=501;
+for(const [shop,groups] of Object.entries(MORE))for(const [group,list] of Object.entries(groups))for(const x of list.split(",")){
+  const [n,price]=x.split(":");added.push({id:moreId++,shop,group,dish:n.replace("*",""),price:+price,spicy:n.endsWith("*")});
+}
+const CLOSED={"豐華小吃":[2],"東門文昌雞飯":[1,2]};
+Object.assign(INFO,{"東門文昌雞飯":{type:"麵飯類",tel:"03-522-5082",addr:"新竹市東門街114號",note:"營業時間 10:30～14:30，每週一、二公休。"},
+"戽斗滷肉飯":{type:"便當類",tel:"03-524-1849",addr:"新竹市仁德街88號",note:"便當為三菜一蛋，可自選配菜。本店使用國產豬肉。時價品項請先填金額再訂。"},
+"上野烤肉飯":{type:"便當類",tel:"03-534-2222",addr:"新竹市東區民生路127號",note:"單點主菜：115 元餐點一律 85 元，120 元餐點一律 95 元。現點現做，請耐心等候。"},
+"豐華小吃":{type:"便當類",addr:"新竹市東區民生路147號",note:"營業時間 11:00～13:45、17:00～20:30，週二公休。"}});
 menu.push(...added.map(m=>({...m})));
 let cart={};
-try{const s=JSON.parse(localStorage.getItem("lunch"));if(s){menu=s.menu;cart=s.cart;const seed=s.seed||1;menu.push(...added.filter(a=>seed<(a.id>=301?4:a.id>=201?3:2)&&!menu.some(m=>m.id===a.id||(m.shop===a.shop&&m.dish===a.dish))))}}catch(e){}
-const save=()=>{try{localStorage.setItem("lunch",JSON.stringify({menu,cart,seed:4}))}catch(e){}};
+try{const s=JSON.parse(localStorage.getItem("lunch"));if(s){menu=s.menu;cart=s.cart;const seed=s.seed||1;if(seed<5){menu=menu.filter(m=>m.shop!=="阿明便當");delete cart[1];delete cart[2]}if(seed<6){menu=menu.filter(m=>m.shop!=="巷口麵店");delete cart[3];delete cart[4]}if(seed<9){menu=menu.filter(m=>m.shop!=="小川咖哩");delete cart[5];delete cart[6]}if(seed<8)menu=menu.filter(m=>{const old=MORE[m.shop]&&m.id<500;if(old)delete cart[m.id];return !old});menu.push(...added.filter(a=>seed<(a.id>=631?11:a.id>=548?10:a.id>=501?8:a.id>=301?4:a.id>=201?3:2)&&!menu.some(m=>m.id===a.id||(m.shop===a.shop&&m.dish===a.dish))))}}catch(e){}
+const save=()=>{try{localStorage.setItem("lunch",JSON.stringify({menu,cart,seed:11}))}catch(e){}};
 const items=()=>menu.filter(m=>cart[m.id]);
 const total=()=>items().reduce((s,m)=>s+m.price*cart[m.id],0);
 const add=id=>{cart[id]=(cart[id]||0)+1;render()};
@@ -160,7 +208,7 @@ const DRINK_NOTE=`備註：50嵐常見配料主要有珍珠、波霸、椰果、
 • 免費加料規則：除了紅、綠、青、烏龍等純茶類外，多數調飲（常以特定價位門檻為準）可免費加或混搭珍珠、波霸、椰果；原本已有料的飲品再「多加一份」通常會另外計費。
 • 布丁／冰淇淋／養樂多：多屬整份計算，通常不會像一般咀嚼料那樣免費疊加。
 • 份量說法：想調整口感可先問「料少」或「料多」；北區「料多」可能加收費用，中南部規範略有差異，點餐時直接跟店員確認最準。`;
-const catOf=m=>m.cat||(/炒飯/.test(m.dish)?"炒飯":/麵/.test(m.dish)?"麵食":/湯/.test(m.dish)?"湯品":/^(炒|蒜拌)/.test(m.dish)?"熱炒小菜":/飯|便當|咖哩/.test(m.dish)?"飯類":"其他");
+const catOf=m=>m.cat||m.group||(/炒飯/.test(m.dish)?"炒飯":/麵/.test(m.dish)?"麵食":/湯/.test(m.dish)?"湯品":/^(炒|蒜拌)/.test(m.dish)?"熱炒小菜":/飯|便當|咖哩/.test(m.dish)?"飯類":"其他");
 const openShops=new Set(["type:便當類","type:麵飯類","type:飲料類","林家排骨"]);
 function render(){
   const shops=[...new Set(menu.map(m=>m.shop))];
@@ -171,7 +219,7 @@ function render(){
         el("span",{className:"grow"},`${m.dish}${m.spicy?"（辣）":""}`),
         el("input",{type:"number",min:0,value:m.price,ariaLabel:m.dish+"價格",onchange:e=>{m.price=Math.max(0,+e.target.value||0);render()}}),
         el("button",{textContent:"加入",onclick:()=>add(m.id)}),
-        el("button",{textContent:"刪除",onclick:()=>{menu=menu.filter(x=>x!==m);delete cart[m.id];render()}}));
+        el("button",{textContent:"刪除",onclick:async()=>{if($("dlg").open||!await ask("刪除餐點",`確定刪除 ${m.shop} 的 ${m.dish}？`,"刪除","取消"))return;menu=menu.filter(x=>x!==m);delete cart[m.id];render()}}));
     const bySize=g=>{
       const sizes=["中","大"].map(s=>[s,g.filter(m=>m.cat&&m.dish.endsWith(`（${s}）`))]).filter(([,x])=>x.length);
       const rest=g.filter(m=>!sizes.some(([,x])=>x.includes(m)));
@@ -180,13 +228,13 @@ function render(){
     const cats=[...new Set(list.map(catOf))];
     const box=el("details",{open:openShops.has(shop),ontoggle:e=>{if(e.target===e.currentTarget)openShops[e.target.open?"add":"delete"](shop)}},
       el("summary",{},`${shop}（${list.length} 項）`),
-      ...(INFO[shop]?[el("p",{className:"mute"},"電話 ",el("a",{href:"tel:"+INFO[shop].tel.replace(/-/g,""),textContent:INFO[shop].tel}),"　地址 ",el("a",{href:"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(INFO[shop].addr),target:"_blank",rel:"noopener",textContent:INFO[shop].addr}))]:[]),
+      ...(INFO[shop]?[el("p",{className:"mute"},...(INFO[shop].tel?["電話 ",el("a",{href:"tel:"+INFO[shop].tel.replace(/-/g,""),textContent:INFO[shop].tel}),"　"]:[]),"地址 ",el("a",{href:"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(INFO[shop].addr),target:"_blank",rel:"noopener",textContent:INFO[shop].addr}))]:[]),
       ...(INFO[shop]?.note?[el("p",{className:"mute"},INFO[shop].note)]:[]),
       ...(shop==="50嵐 新竹南大店"?[el("p",{className:"mute drinknote",textContent:DRINK_NOTE})]:[]),
       ...(cats.length>1?cats.map(c=>{const g=list.filter(m=>catOf(m)===c);return fold(shop+"/"+c,`${c}（${g.length} 項）`,...bySize(g))}):list.map(dishRow)));
     return box;
   };
-  const typeOf=s=>/便當|排骨/.test(s)?"便當類":/麵|飯|咖哩/.test(s)?"麵飯類":/茶|嵐|飲/.test(s)?"飲料類":"其他";
+  const typeOf=s=>INFO[s]?.type||(/便當|排骨/.test(s)?"便當類":/麵|飯|咖哩/.test(s)?"麵飯類":/茶|嵐|飲/.test(s)?"飲料類":"其他");
   $("menu").replaceChildren(...["便當類","麵飯類","飲料類","其他"].flatMap(t=>{
     const group=shops.filter(s=>typeOf(s)===t),key="type:"+t;
     return group.length?[el("details",{open:openShops.has(key),ontoggle:e=>{openShops[e.target.open?"add":"delete"](key)}},el("summary",{},`${t}（${group.length} 家）`),...group.map(shopBox))]:[];
@@ -203,7 +251,7 @@ function checkPeak(){
   $("peak").textContent=hit?`注意：${hit[0]}–${hit[1]} 人比較多，建議改 ${hit[2]} 或 ${hit[1]}。`:"這個時間不在設定的尖峰時段。";
 }
 $("pick").onclick=()=>{
-  const ok=menu.filter(m=>!!m.cat===$("drinkOnly").checked&&m.price<=+$("budget").value&&!($("nospicy").checked&&m.spicy));
+  const ok=menu.filter(m=>m.price>0&&!["加購","外帶包裝"].includes(m.group)&&!!m.cat===$("drinkOnly").checked&&m.price<=+$("budget").value&&!($("nospicy").checked&&m.spicy));
   if(!ok.length){$("result").textContent="沒有符合條件的餐點，調整一下預算。";return}
   const m=ok[Math.floor(Math.random()*ok.length)];
   $("result").replaceChildren(`${m.shop} 的 ${m.dish}，${m.price} 元 `,el("button",{textContent:"加入訂單",onclick:()=>add(m.id)}));
@@ -217,14 +265,15 @@ $("add").onclick=()=>{
 $("time").onchange=checkPeak;
 $("clear").onclick=()=>{cart={};resetNote();render()};
 function tab(name){
-  for(const n of ["Order","Log","Ticket"]){
+  $("lock").hidden=true;
+  for(const n of ["Order","Log","Ticket","Pay"]){
     const on=n===name;$("page"+n).hidden=!on;$("tab"+n).classList.toggle("go",on);$("tab"+n).setAttribute("aria-pressed",on);
   }
 }
 let saved=null;
 const hash=async t=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("order-log:"+t)))].map(b=>b.toString(16).padStart(2,"0")).join("");
 async function openLock(){
-  $("logBody").hidden=true;$("lock").hidden=false;$("lockForm").hidden=true;$("lockRetry").hidden=true;
+  $("logBody").hidden=$("payBody").hidden=true;$("lock").hidden=false;$("lockForm").hidden=true;$("lockRetry").hidden=true;
   $("pw").value=$("pw2").value="";$("lockMsg").textContent="讀取中…";
   try{
     const store=await window.claude?.use("db");
@@ -233,7 +282,7 @@ async function openLock(){
     if(!snap.exists&&snap.metadata?.fromCache)throw 0;
     saved=snap.exists?snap.data().hash:null;
     $("pw2").hidden=!!saved;$("pwBtn").textContent=saved?"解鎖":"設定密碼";
-    $("lockMsg").textContent=saved?"請輸入密碼查看訂單紀錄。":"第一次使用，請設定密碼（至少 4 個字）。";
+    $("lockMsg").textContent=saved?"請輸入密碼查看訂單與收帳紀錄。":"第一次使用，請設定密碼（至少 4 個字）。";
     $("lockForm").hidden=false;
   }catch(e){$("lockMsg").textContent="目前無法讀取密碼設定。";$("lockRetry").hidden=false}
 }
@@ -250,7 +299,7 @@ $("lockForm").onsubmit=async e=>{
       saved=await hash(pw);
       await store.doc("settings/lock").set({hash:saved});
     }
-    $("pw").value=$("pw2").value="";$("lock").hidden=true;$("logBody").hidden=false;
+    $("pw").value=$("pw2").value="";$("lock").hidden=true;$("logBody").hidden=$("payBody").hidden=false;
   }catch(err){saved=null;say("處理失敗，請重試。");$("lockRetry").hidden=false}
 };
 $("tabOrder").onclick=()=>tab("Order");$("tabLog").onclick=()=>{tab("Log");openLock()};$("tabTicket").onclick=()=>tab("Ticket");
@@ -338,12 +387,13 @@ $("order").onclick=async()=>{
   if(busy)return;
   const name=$("name").value.trim(),list=items();
   if(!list.length){$("status").textContent="請先點餐。";return}
+  const free=list.find(m=>!m.price);
+  if(free){$("status").textContent=`「${free.dish}」還沒有金額，請先到下面的菜單管理填入價格。`;return}
   if(!name){$("status").textContent="請輸入訂餐人姓名。";$("name").focus();return}
   const order={name,empId:$("empId").value.trim(),dept:$("dept").value.trim(),time:$("time").value,total:total(),spicy:$("addspicy").checked,utensils:$("utensils").checked,items:list.map(m=>({shop:m.shop,dish:m.dish,price:m.price,qty:cart[m.id]}))};
   const text=`您好，我要訂餐（訂餐人：${name}，${order.time} 取）\n`+order.items.map(i=>`${i.shop}：${i.dish} × ${i.qty}`).join("\n")+`${noteOf(order)?"\n備註："+noteOf(order):""}\n合計 ${order.total} 元，謝謝！`;
   const detail=[`訂餐人：${name}${who(order)?"（"+who(order)+"）":""}`,`取餐時間：${order.time||"未填"}`,"",...order.items.map(i=>`${i.shop}｜${i.dish} × ${i.qty}　${i.price*i.qty} 元`),"",`備註：${noteOf(order)||"無"}`,`合計：${order.total} 元`].join("\n");
-  if($("dlg").open||!await ask("請確認餐點是否正確",detail,"正確，送出","返回修改"))return;
-  navigator.clipboard?.writeText(text).catch(()=>{});
+  if($("dlg").open||!await ask("請確認餐點是否正確",[...new Set(list.map(m=>m.shop))].filter(x=>CLOSED[x]?.includes(new Date().getDay())).map(x=>`注意：${x} 今天公休！\n`).join("")+detail,"正確，送出","返回修改"))return;
   const show=msg=>{$("status").textContent=msg;$("out").value=text;$("out").hidden=false};
   if(!db){show(`合計 ${order.total} 元。資料庫未連線，這筆沒有存檔。`);return}
   busy=true;$("order").disabled=true;$("status").textContent="儲存中…";
@@ -370,10 +420,11 @@ $("fClear").onclick=()=>{$("fName").value=$("fFrom").value=$("fTo").value="";fil
 $("goHistory").onclick=()=>{$("tabLog").click();window.scrollTo(0,0)};
 function showHistory(docs){
   const orders=docs.map(d=>({id:d.id,...d.data()}));
-  $("sum").textContent=orders.length?`符合 ${orders.length} 筆，累計 ${orders.reduce((s,o)=>s+(+o.total||0),0)} 元${orders.length>100?"（下方列出最新 100 筆）":""}`:all.length?"沒有符合條件的訂單。":"還沒有訂單。";
+  $("sum").textContent=orders.length?`符合 ${orders.length} 筆，累計 ${orders.reduce((s,o)=>s+(+o.total||0),0)} 元，還沒收 ${orders.reduce((s,o)=>s+Math.max(0,owed(orderRec(o.id,o))),0)} 元${orders.length>100?"（下方列出最新 100 筆）":""}`:all.length?"沒有符合條件的訂單。":"還沒有訂單。";
   $("history").replaceChildren(...orders.slice(0,100).map(o=>el("div",{className:"row"},
-    el("span",{className:"grow"},`下單 ${ymd(o.createdAt)} ${hm(o.createdAt)}｜${o.name}${who(o)?" "+who(o):""}（${o.time} 取）：${(o.items||[]).map(i=>`${i.dish}×${i.qty}`).join("、")}　${o.total} 元${noteOf(o)?"（"+noteOf(o)+"）":""}`),
-    el("button",{textContent:"刪除",onclick:async()=>{if($("dlg").open||!await ask("刪除訂單紀錄",`確定刪除 ${o.name} 的這筆訂單（${o.total} 元）？`,"刪除","取消"))return;try{await db.doc("orders/"+o.id).delete()}catch(e){$("sum").textContent="刪除失敗。"}}}))));
+    el("span",{className:"grow"},`下單 ${ymd(o.createdAt)} ${hm(o.createdAt)}｜${o.name}${who(o)?" "+who(o):""}（${o.time} 取）：${(o.items||[]).map(i=>`${i.dish}×${i.qty}`).join("、")}　${o.total} 元${noteOf(o)?"（"+noteOf(o)+"）":""}｜${payText(orderRec(o.id,o))}`),
+    ...payButtons(orderRec(o.id,o),t=>$("sum").textContent=t),
+    el("button",{textContent:"刪除",onclick:async()=>{if($("dlg").open||!await ask("刪除訂單紀錄",`確定刪除 ${o.name} 的這筆訂單（${o.total} 元，${payText(orderRec(o.id,o))}）？\n刪除後收帳管理的紀錄也會一起消失。`,"刪除","取消"))return;try{await db.doc("orders/"+o.id).delete()}catch(e){$("sum").textContent="刪除失敗。"}}}))));
 }
 $("name").onchange=()=>{try{localStorage.setItem("lunchName",$("name").value)}catch(e){}};
 try{$("name").value=localStorage.getItem("lunchName")||""}catch(e){}
@@ -386,7 +437,7 @@ async function load(){
     db=db??await window.claude?.use("db")??null;
     if(!db){fail("資料庫未連線");return}
     stop?.();stop=null;
-    const col=db.collection("orders");
+    const col=db.collection("orders").orderBy("createdAt","desc");
     const show=docs=>{showStats(docs.map(d=>d.data()));all=[...docs].sort((x,y)=>y.data().createdAt-x.data().createdAt);filterHistory()};
     show((await col.limit(1000).get()).docs);
     stop=col.limit(1000).onSnapshot(q=>{tries=0;show(q.docs)},e=>retry(e));
@@ -579,5 +630,88 @@ $("tExport").onclick=async()=>{
     $("tExport").hidden=!await window.claude.use("downloads");
   }catch(e){fail()}
 })();
+
+let payOrders=[],payBills=[],payStore=null;
+const pSay=t=>$("pMsg").textContent=t;
+function showPay(){
+  const day=$("pDay").value,f=$("pFilter").value;
+  const all=[...payOrders,...payBills].filter(r=>!day||r.date===day).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+  const sum=(l,fn)=>l.reduce((s,r)=>s+fn(r),0),paid=all.filter(r=>owed(r)<=0),owe=all.filter(r=>owed(r)>0);
+  $("pSum").replaceChildren(el("strong",{},`總金額 ${sum(all,r=>r.amount)} 元（${all.length} 筆）`),el("br"),`已收 ${sum(all,got)} 元（付清 ${paid.length} 筆）`,el("br"),`還沒收 ${sum(owe,owed)} 元（${owe.length} 筆）`);
+  const list=f==="已付款"?paid:f==="未付款"?owe:all;
+  $("pList").replaceChildren(...(list.length?list.map(r=>el("div",{className:"row"},
+    el("span",{className:"grow"},`${r.date} ${r.time}｜${r.name}｜${r.item}｜${r.amount} 元｜${payText(r)}`),
+    ...payButtons(r,pSay),
+    ...(r.path.startsWith("bills/")?[el("button",{textContent:"刪除",onclick:async()=>{
+      if($("dlg").open||!await ask("刪除收帳",`確定刪除 ${r.name} 的 ${r.amount} 元？`,"刪除","取消"))return;
+      try{await payStore.doc(r.path).delete()}catch(e){pSay("刪除失敗，請再試一次。")}}})]:[])
+  )):[el("p",{className:"mute"},"沒有符合的紀錄。")]));
+  const by=new Map();
+  for(const r of [...payOrders,...payBills].filter(r=>owed(r)>0).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)))by.set(r.name,[...(by.get(r.name)||[]),r]);
+  const people=[...by].map(([name,l])=>({name,l,owe:sum(l,owed)})).sort((a,b)=>b.owe-a.owe);
+  $("pOweSum").replaceChildren(el("strong",{},people.length?`全部日期還沒收：${sum(people,p=>p.owe)} 元（${people.length} 人）`:"目前沒有人欠款。"));
+  $("pOwe").replaceChildren(...people.map(p=>el("div",{className:"row"},
+    el("span",{className:"grow"},`${p.name}　欠 ${p.owe} 元（${p.l.length} 筆，最早 ${p.l[0].date}）`),
+    el("button",{className:"go",textContent:"收款",onclick:()=>collect(p.l,pSay)}))));
+}
+const got=r=>r.received??(r.paid?r.amount:0),owed=r=>r.amount-got(r);
+const payText=r=>owed(r)>0?(got(r)?`已收 ${got(r)}，還差 ${owed(r)} 元`:"未付款"):owed(r)<0?`已付款（多收 ${-owed(r)} 元）`:"已付款";
+const orderRec=(id,o)=>({path:"orders/"+id,date:ymd(o.createdAt),time:hm(o.createdAt),name:o.name,item:(o.items||[]).map(i=>`${i.dish}×${i.qty}`).join("、"),amount:+o.total||0,paid:!!o.paid,received:o.received});
+function payButtons(r,say){
+  if(owed(r)>0)return[el("button",{className:"go",textContent:"收款",onclick:()=>collect([r],say)})];
+  return[el("button",{textContent:"改回未付",onclick:async()=>{
+    if($("dlg").open||!await ask("改回未付款",`確定將 ${r.name} 的 ${r.amount} 元改回未付款？`,"改回","取消"))return;
+    try{await (payStore||db).doc(r.path).update({paid:false,received:0})}catch(e){say("更新失敗，請再試一次。")}}})];
+}
+// 依日期由舊到新分配實收金額
+async function collect(list,say){
+  if($("dlg").open)return;
+  const due=list.reduce((s,r)=>s+owed(r),0);
+  const input=el("input",{type:"number",min:1,value:due,ariaLabel:"實收金額"}),hint=el("p",{},"");
+  const check=()=>{const d=due-(+input.value||0);hint.textContent=d>0?`少收 ${d} 元，會記在欠款`:d<0?`多收 ${-d} 元，記得找錢`:"剛好付清"};
+  input.oninput=check;check();
+  const yes=ask(`向 ${list[0].name} 收款`,"","確認收款","取消");
+  $("dlgBody").replaceChildren(el("p",{},`應收 ${due} 元`),el("label",{},"實收 ",input),hint);
+  if(!await yes)return;
+  let left=Math.floor(+input.value);
+  if(!(left>0)){say("請輸入實收金額。");return}
+  const name=list[0].name,total=left;
+  try{
+    for(const [i,r] of list.entries()){
+      const x=i===list.length-1?left:Math.min(left,owed(r));
+      if(x<=0)break;
+      const received=got(r)+x;left-=x;
+      await (payStore||db).doc(r.path).update({received,paid:received>=r.amount});
+    }
+    say(`已收 ${name} ${total} 元。`);
+  }catch(e){say("部分款項沒有存到，請看清單後再收一次。")}
+}
+let payStarted=false;
+async function loadPay(){
+  if(payStarted)return;
+  payStarted=true;
+  const fail=()=>{payStarted=false;$("pSum").textContent="目前無法讀取收帳資料，請切換分頁後再試一次。"};
+  try{
+    payStore=await window.claude?.use("db")??null;
+    if(!payStore){fail();return}
+    payStore.collection("orders").orderBy("createdAt","desc").limit(1000).onSnapshot(q=>{
+      payOrders=q.docs.map(d=>orderRec(d.id,d.data()));showPay()},fail);
+    payStore.collection("bills").limit(1000).onSnapshot(q=>{
+      payBills=q.docs.map(d=>({...d.data(),path:"bills/"+d.id}));showPay()},fail);
+  }catch(e){fail()}
+}
+function payNow(){const n=Date.now();$("pDate").value=ymd(n);$("pTime").value=hm(n)}
+$("pDay").value=ymd(Date.now());payNow();
+$("pDay").onchange=$("pFilter").onchange=showPay;
+$("pToday").onclick=()=>{$("pDay").value=ymd(Date.now());showPay()};
+$("pForm").onsubmit=async e=>{
+  e.preventDefault();
+  if(!payStore){pSay("資料庫未連線，無法儲存。");return}
+  const r={name:$("pName").value.trim(),item:$("pItem").value.trim(),date:$("pDate").value,time:$("pTime").value,amount:+$("pAmount").value,paid:$("pPaid").value==="已付款"};
+  if(!r.name||!r.item||!(r.amount>0)){pSay("請填寫姓名、內容和金額。");return}
+  try{await payStore.doc("bills/"+Date.now()).set(r);$("pForm").reset();payNow();$("pDay").value=r.date;showPay();pSay(`已新增 ${r.name} ${r.amount} 元。`)}
+  catch(err){pSay("儲存失敗，請再試一次。")}
+};
+$("tabPay").onclick=()=>{tab("Pay");openLock();loadPay()};
 render();
 </script></body></html>
