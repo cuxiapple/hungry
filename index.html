@@ -134,7 +134,7 @@ const downloads={save:async({filename,data})=>{const a=document.createElement("a
 window.claude={use:async n=>n==="db"?{doc,collection:c=>collection(c)}:n==="downloads"?downloads:null};
 })();
 </script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha512-r22gChDnGvBylk90+2e/ycr3RVrDi8DIOkIGNhJlKfuyQM4tIRAI062MaV8sfjQKYVGjOBaZBOA87z+IhZE9DA==" crossorigin="anonymous"></script>
 <script>
 const $=id=>document.getElementById(id);
 const el=(t,p={},...c)=>{const e=Object.assign(document.createElement(t),p);e.append(...c);return e};
@@ -263,7 +263,7 @@ $("add").onclick=()=>{
   $("dish").value=$("price").value="";render();
 };
 $("time").onchange=checkPeak;
-$("clear").onclick=()=>{cart={};resetNote();render()};
+$("clear").onclick=()=>{resetOrderPage();$("status").textContent=""};
 function tab(name){
   $("lock").hidden=true;
   for(const n of ["Order","Log","Ticket","Pay"]){
@@ -282,7 +282,7 @@ async function openLock(){
     if(!snap.exists&&snap.metadata?.fromCache)throw 0;
     saved=snap.exists?snap.data().hash:null;
     $("pw2").hidden=!!saved;$("pwBtn").textContent=saved?"解鎖":"設定密碼";
-    $("lockMsg").textContent=saved?"請輸入密碼查看訂單與收帳紀錄。":"第一次使用，請設定密碼（至少 4 個字）。";
+    $("lockMsg").textContent=saved?"請輸入密碼查看訂單與收帳紀錄。":"第一次使用，請設定密碼（至少 6 個字）。";
     $("lockForm").hidden=false;
   }catch(e){$("lockMsg").textContent="目前無法讀取密碼設定。";$("lockRetry").hidden=false}
 }
@@ -291,9 +291,17 @@ $("lockForm").onsubmit=async e=>{
   e.preventDefault();
   const pw=$("pw").value,say=t=>$("lockMsg").textContent=t;
   try{
-    if(saved){if(await hash(pw)!==saved){say("密碼錯誤。");return}}
+    if(saved){
+      let t={n:0,until:0};try{t=JSON.parse(localStorage.getItem("pwTry"))||t}catch(e){}
+      const wait=Math.ceil((t.until-Date.now())/1000);
+      if(wait>0){say(`錯誤次數太多，請 ${wait} 秒後再試。`);return}
+      const ok=await hash(pw)===saved;
+      if(!ok){t.n++;if(t.n>=5)t={n:0,until:Date.now()+60000}}
+      try{localStorage.setItem("pwTry",JSON.stringify(ok?{n:0,until:0}:t))}catch(e){}
+      if(!ok){$("pw").value="";say(t.until>Date.now()?"密碼錯誤 5 次，鎖定 60 秒。":"密碼錯誤。");return}
+    }
     else{
-      if(pw.length<4){say("密碼至少要 4 個字。");return}
+      if(pw.length<6){say("密碼至少要 6 個字。");return}
       if(pw!==$("pw2").value){say("兩次輸入的密碼不一樣。");return}
       const store=await window.claude.use("db");
       saved=await hash(pw);
@@ -333,7 +341,7 @@ let staff=[];
 const empSay=t=>$("empMsg").textContent=t;
 function showStaff(){
   $("empList").replaceChildren(...staff.map(p=>el("button",{type:"button",textContent:p.name,title:who(p),onclick:()=>{
-    $("name").value=p.name;$("empId").value=p.empId||"";$("dept").value=p.dept||"";$("name").onchange();empSay(`已帶入 ${p.name} 的資料。`);listOpen(false)}})));
+    $("name").value=p.name;$("empId").value=p.empId||"";$("dept").value=p.dept||"";empSay(`已帶入 ${p.name} 的資料。`);listOpen(false)}})));
 }
 const current=()=>({name:$("name").value.trim(),empId:$("empId").value.trim(),dept:$("dept").value.trim()});
 const match=c=>staff.find(p=>c.empId?p.empId===c.empId:p.name===c.name);
@@ -372,7 +380,7 @@ $("xlsx").onclick=async()=>{
   try{
     const q=await db.collection("orders").orderBy("createdAt","desc").limit(1000).get();
     const rows=[["下單日期","下單時間","訂餐人","取餐時間","店家","餐點","單價","數量","小計","備註","員工編號","部門"]];
-    q.docs.map(d=>d.data()).reverse().forEach(o=>(o.items||[]).forEach(i=>rows.push([ymd(o.createdAt),hm(o.createdAt),o.name,o.time,i.shop,i.dish,i.price,i.qty,i.price*i.qty,noteOf(o),o.empId||"",o.dept||""])));
+    q.docs.map(d=>d.data()).reverse().forEach(o=>itemsOf(o).forEach(i=>rows.push([ymd(o.createdAt),hm(o.createdAt),o.name,o.time,i.shop,i.dish,i.price,i.qty,i.price*i.qty,noteOf(o),o.empId||"",o.dept||""])));
     if(rows.length<2){say("還沒有訂單可匯出。");return}
     rows.push(["合計","","","","","","","",rows.slice(1).reduce((s,r)=>s+(+r[8]||0),0)]);
     const ws=XLSX.utils.aoa_to_sheet(rows);
@@ -402,8 +410,9 @@ $("order").onclick=async()=>{
   try{
     const at=pending.at;
     await db.doc("orders/"+pending.id).set({...order,createdAt:at});
-    pending=null;cart={};resetNote();render();
-    show(`訂單已存檔（${ymd(at)} ${hm(at)} 下單），本次總金額 ${order.total} 元。`);
+    pending=null;resetOrderPage();
+    $("status").textContent=`訂單已送出（${ymd(at)} ${hm(at)}），總金額 ${order.total} 元。`;window.scrollTo(0,0);
+    await ask("訂單已送出",`總金額 ${order.total} 元。畫面已清空，下一位可以直接點餐。`,"好","關閉");$("status").textContent="";
   }catch(e){show("儲存失敗，請再按一次。")}
   busy=false;$("order").disabled=false;
 };
@@ -411,7 +420,7 @@ let all=[];
 function filterHistory(){
   const q=$("fName").value.trim().toLowerCase(),from=$("fFrom").value,to=$("fTo").value;
   showHistory(all.filter(d=>{
-    const o=d.data(),day=ymd(o.createdAt),text=[o.name,o.empId,o.dept,...(o.items||[]).map(i=>i.dish)].join(" ").toLowerCase();
+    const o=d.data(),day=ymd(o.createdAt),text=[o.name,o.empId,o.dept,...itemsOf(o).map(i=>i.dish)].join(" ").toLowerCase();
     return (!q||text.includes(q))&&(!from||day>=from)&&(!to||day<=to);
   }));
 }
@@ -422,12 +431,19 @@ function showHistory(docs){
   const orders=docs.map(d=>({id:d.id,...d.data()}));
   $("sum").textContent=orders.length?`符合 ${orders.length} 筆，累計 ${orders.reduce((s,o)=>s+(+o.total||0),0)} 元，還沒收 ${orders.reduce((s,o)=>s+Math.max(0,owed(orderRec(o.id,o))),0)} 元${orders.length>100?"（下方列出最新 100 筆）":""}`:all.length?"沒有符合條件的訂單。":"還沒有訂單。";
   $("history").replaceChildren(...orders.slice(0,100).map(o=>el("div",{className:"row"},
-    el("span",{className:"grow"},`下單 ${ymd(o.createdAt)} ${hm(o.createdAt)}｜${o.name}${who(o)?" "+who(o):""}（${o.time} 取）：${(o.items||[]).map(i=>`${i.dish}×${i.qty}`).join("、")}　${o.total} 元${noteOf(o)?"（"+noteOf(o)+"）":""}｜${payText(orderRec(o.id,o))}`),
+    el("span",{className:"grow"},`下單 ${ymd(o.createdAt)} ${hm(o.createdAt)}｜${o.name}${who(o)?" "+who(o):""}（${o.time} 取）：${itemsOf(o).map(i=>`${i.dish}×${i.qty}`).join("、")}　${o.total} 元${noteOf(o)?"（"+noteOf(o)+"）":""}｜${payText(orderRec(o.id,o))}`),
     ...payButtons(orderRec(o.id,o),t=>$("sum").textContent=t),
     el("button",{textContent:"刪除",onclick:async()=>{if($("dlg").open||!await ask("刪除訂單紀錄",`確定刪除 ${o.name} 的這筆訂單（${o.total} 元，${payText(orderRec(o.id,o))}）？\n刪除後收帳管理的紀錄也會一起消失。`,"刪除","取消"))return;try{await db.doc("orders/"+o.id).delete()}catch(e){$("sum").textContent="刪除失敗。"}}}))));
 }
-$("name").onchange=()=>{try{localStorage.setItem("lunchName",$("name").value)}catch(e){}};
-try{$("name").value=localStorage.getItem("lunchName")||""}catch(e){}
+try{localStorage.removeItem("lunchName")}catch(e){}
+function resetOrderPage(){
+  for(const id of ["name","empId","dept","say"])if($(id))$(id).value="";
+  for(const id of ["nospicy","drinkOnly"])$(id).checked=false;
+  $("budget").value=$("budget").defaultValue;$("time").value=$("time").defaultValue;
+  $("result").replaceChildren();$("reply").textContent="";$("out").value="";
+  listOpen(false);$("empMsg").textContent="名單已隱藏，按「顯示名單」可選取員工。";
+  cart={};resetNote();render();
+}
 let stop=null,tries=0,timer=null;
 const fail=why=>{$("sum").textContent=`目前無法讀取訂單紀錄（${why}）。已存的訂單不會因此消失，請按「重新讀取」。`};
 async function load(){
@@ -656,7 +672,8 @@ function showPay(){
 }
 const got=r=>r.received??(r.paid?r.amount:0),owed=r=>r.amount-got(r);
 const payText=r=>owed(r)>0?(got(r)?`已收 ${got(r)}，還差 ${owed(r)} 元`:"未付款"):owed(r)<0?`已付款（多收 ${-owed(r)} 元）`:"已付款";
-const orderRec=(id,o)=>({path:"orders/"+id,date:ymd(o.createdAt),time:hm(o.createdAt),name:o.name,item:(o.items||[]).map(i=>`${i.dish}×${i.qty}`).join("、"),amount:+o.total||0,paid:!!o.paid,received:o.received});
+const itemsOf=o=>Array.isArray(o.items)?o.items.filter(Boolean):[],money=v=>Number.isFinite(+v)&&+v>0?+v:0;
+const orderRec=(id,o)=>({path:"orders/"+id,date:ymd(o.createdAt),time:hm(o.createdAt),name:o.name,item:itemsOf(o).map(i=>`${i.dish}×${i.qty}`).join("、"),amount:money(o.total),paid:!!o.paid,received:o.received==null?undefined:money(o.received)});
 function payButtons(r,say){
   if(owed(r)>0)return[el("button",{className:"go",textContent:"收款",onclick:()=>collect([r],say)})];
   return[el("button",{textContent:"改回未付",onclick:async()=>{
@@ -697,7 +714,7 @@ async function loadPay(){
     payStore.collection("orders").orderBy("createdAt","desc").limit(1000).onSnapshot(q=>{
       payOrders=q.docs.map(d=>orderRec(d.id,d.data()));showPay()},fail);
     payStore.collection("bills").limit(1000).onSnapshot(q=>{
-      payBills=q.docs.map(d=>({...d.data(),path:"bills/"+d.id}));showPay()},fail);
+      payBills=q.docs.map(d=>{const b=d.data();return{name:String(b.name||""),item:String(b.item||""),date:String(b.date||""),time:String(b.time||""),amount:money(b.amount),paid:!!b.paid,received:b.received==null?undefined:money(b.received),path:"bills/"+d.id}});showPay()},fail);
   }catch(e){fail()}
 }
 function payNow(){const n=Date.now();$("pDate").value=ymd(n);$("pTime").value=hm(n)}
