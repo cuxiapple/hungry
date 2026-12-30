@@ -26,7 +26,8 @@ dialog::backdrop{background:rgba(20,16,12,.55)}#dlgBody{white-space:pre-line}.ro
 .staff{background:var(--soft);padding:10px 12px;margin:10px 0}
 details{border:1px solid var(--line);margin:8px 0;padding:0 12px}summary{cursor:pointer;padding:10px 0;font-weight:700;letter-spacing:.08em}
 </style></head><body><main>
-<h1>訂餐系統</h1>
+<div style="display:flex;align-items:center;gap:12px"><h1>訂餐系統</h1><svg id="clock" viewBox="0 0 100 100" role="img" aria-label="時鐘" style="width:70px;height:70px;flex:none;stroke:#222;stroke-linecap:round"><circle cx="50" cy="50" r="47" fill="#fff" stroke="#8b1e12" stroke-width="4"/><line x1="50" y1="7" x2="50" y2="15" stroke-width="4" transform="rotate(0 50 50)"/><line x1="50" y1="7" x2="50" y2="12" stroke-width="1.5" transform="rotate(30 50 50)"/><line x1="50" y1="7" x2="50" y2="12" stroke-width="1.5" transform="rotate(60 50 50)"/><line x1="50" y1="7" x2="50" y2="15" stroke-width="4" transform="rotate(90 50 50)"/><line x1="50" y1="7" x2="50" y2="12" stroke-width="1.5" transform="rotate(120 50 50)"/><line x1="50" y1="7" x2="50" y2="12" stroke-width="1.5" transform="rotate(150 50 50)"/><line x1="50" y1="7" x2="50" y2="15" stroke-width="4" transform="rotate(180 50 50)"/><line x1="50" y1="7" x2="50" y2="12" stroke-width="1.5" transform="rotate(210 50 50)"/><line x1="50" y1="7" x2="50" y2="12" stroke-width="1.5" transform="rotate(240 50 50)"/><line x1="50" y1="7" x2="50" y2="15" stroke-width="4" transform="rotate(270 50 50)"/><line x1="50" y1="7" x2="50" y2="12" stroke-width="1.5" transform="rotate(300 50 50)"/><line x1="50" y1="7" x2="50" y2="12" stroke-width="1.5" transform="rotate(330 50 50)"/><text x="50" y="24" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="700" fill="#222" stroke="none">12</text><text x="77" y="50" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="700" fill="#222" stroke="none">3</text><text x="50" y="77" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="700" fill="#222" stroke="none">6</text><text x="23" y="50" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="700" fill="#222" stroke="none">9</text><line id="hH" x1="50" y1="54" x2="50" y2="29" stroke-width="5"/><line id="hM" x1="50" y1="56" x2="50" y2="17" stroke-width="3"/><line id="hS" x1="50" y1="60" x2="50" y2="13" stroke="#d0321e" stroke-width="1.5"/><circle cx="50" cy="50" r="3.5" fill="#d0321e" stroke="none"/></svg></div>
+<p class="mute" id="ver">版本：2026/12/30 13:42</p>
 <nav class="row"><button id="tabOrder" class="go" aria-pressed="true">點餐</button><button id="tabLog" aria-pressed="false">訂單紀錄</button><button id="tabTicket" aria-pressed="false">車票管理</button><button id="tabPay" aria-pressed="false">收帳管理</button></nav>
 <section id="lock" hidden><h2>密碼保護</h2><p id="lockMsg" class="mute" aria-live="polite">讀取中…</p>
 <form id="lockForm" class="row" hidden><input class="grow" type="password" id="pw" placeholder="密碼" autocomplete="off"><input class="grow" type="password" id="pw2" placeholder="再輸入一次" autocomplete="off"><button class="go" id="pwBtn">解鎖</button></form>
@@ -731,4 +732,10 @@ $("pForm").onsubmit=async e=>{
 };
 $("tabPay").onclick=()=>{tab("Pay");openLock();loadPay()};
 render();
+function tick(){
+  const d=new Date(),sec=d.getSeconds(),min=d.getMinutes()+sec/60,hr=d.getHours()%12+min/60;
+  for(const [id,deg] of [["hH",hr*30],["hM",min*6],["hS",sec*6]])$(id).setAttribute("transform",`rotate(${deg} 50 50)`);
+  $("clock").setAttribute("aria-label",`時鐘 ${pad(d.getHours())}:${pad(d.getMinutes())}`);
+}
+tick();setInterval(tick,1000);
 </script></body></html>
