@@ -25,10 +25,11 @@ dialog{width:min(92vw,420px);max-height:85vh;overflow:auto;background:var(--card
 dialog::backdrop{background:rgba(20,16,12,.55)}#dlgBody{white-space:pre-line}.row.end{justify-content:flex-end;margin-top:18px}
 .staff{background:var(--soft);padding:10px 12px;margin:10px 0}
 details{border:1px solid var(--line);margin:8px 0;padding:0 12px}summary{cursor:pointer;padding:10px 0;font-weight:700;letter-spacing:.08em}
+nav.row{flex-wrap:wrap}nav.row button{white-space:nowrap}
 </style></head><body><main>
 <div style="display:flex;align-items:center;gap:12px"><h1>訂餐系統</h1><svg id="clock" viewBox="0 0 100 100" role="img" aria-label="時鐘" style="width:70px;height:70px;flex:none;stroke:#222;stroke-linecap:round"><circle cx="50" cy="50" r="47" fill="#fff" stroke="#8b1e12" stroke-width="4"/><line x1="50" y1="7" x2="50" y2="15" stroke-width="4" transform="rotate(0 50 50)"/><line x1="50" y1="7" x2="50" y2="12" stroke-width="1.5" transform="rotate(30 50 50)"/><line x1="50" y1="7" x2="50" y2="12" stroke-width="1.5" transform="rotate(60 50 50)"/><line x1="50" y1="7" x2="50" y2="15" stroke-width="4" transform="rotate(90 50 50)"/><line x1="50" y1="7" x2="50" y2="12" stroke-width="1.5" transform="rotate(120 50 50)"/><line x1="50" y1="7" x2="50" y2="12" stroke-width="1.5" transform="rotate(150 50 50)"/><line x1="50" y1="7" x2="50" y2="15" stroke-width="4" transform="rotate(180 50 50)"/><line x1="50" y1="7" x2="50" y2="12" stroke-width="1.5" transform="rotate(210 50 50)"/><line x1="50" y1="7" x2="50" y2="12" stroke-width="1.5" transform="rotate(240 50 50)"/><line x1="50" y1="7" x2="50" y2="15" stroke-width="4" transform="rotate(270 50 50)"/><line x1="50" y1="7" x2="50" y2="12" stroke-width="1.5" transform="rotate(300 50 50)"/><line x1="50" y1="7" x2="50" y2="12" stroke-width="1.5" transform="rotate(330 50 50)"/><text x="50" y="24" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="700" fill="#222" stroke="none">12</text><text x="77" y="50" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="700" fill="#222" stroke="none">3</text><text x="50" y="77" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="700" fill="#222" stroke="none">6</text><text x="23" y="50" text-anchor="middle" dominant-baseline="central" font-size="11" font-weight="700" fill="#222" stroke="none">9</text><line id="hH" x1="50" y1="54" x2="50" y2="29" stroke-width="5"/><line id="hM" x1="50" y1="56" x2="50" y2="17" stroke-width="3"/><line id="hS" x1="50" y1="60" x2="50" y2="13" stroke="#d0321e" stroke-width="1.5"/><circle cx="50" cy="50" r="3.5" fill="#d0321e" stroke="none"/></svg></div>
-<p class="mute" id="ver">版本：2026/12/30 13:42</p>
-<nav class="row"><button id="tabOrder" class="go" aria-pressed="true">點餐</button><button id="tabLog" aria-pressed="false">訂單紀錄</button><button id="tabTicket" aria-pressed="false">車票管理</button><button id="tabPay" aria-pressed="false">收帳管理</button></nav>
+<p class="mute" id="ver">版本：2026/12/31 13:34</p>
+<nav class="row"><button id="tabOrder" class="go" aria-pressed="true">點餐</button><button id="tabLog" aria-pressed="false">訂單紀錄</button><button id="tabTicket" aria-pressed="false">車票管理</button><button id="tabPay" aria-pressed="false">收帳管理</button><button id="tabWc" aria-pressed="false">加油站廁所</button></nav>
 <section id="lock" hidden><h2>密碼保護</h2><p id="lockMsg" class="mute" aria-live="polite">讀取中…</p>
 <form id="lockForm" class="row" hidden><input class="grow" type="password" id="pw" placeholder="密碼" autocomplete="off"><input class="grow" type="password" id="pw2" placeholder="再輸入一次" autocomplete="off"><button class="go" id="pwBtn">解鎖</button></form>
 <button id="lockRetry" hidden>重試</button></section>
@@ -62,10 +63,11 @@ details{border:1px solid var(--line);margin:8px 0;padding:0 12px}summary{cursor:
 <p id="note" class="mute"></p>
 <div class="row"><button class="go" id="order">送出訂餐</button><button id="clear">清空</button></div>
 <p id="status" aria-live="polite"></p>
+<p class="mute">個資告知：本系統蒐集姓名、員工編號（選填）、部門（選填）及點餐內容，僅供訂餐、收款與帳務查詢，由訂餐管理人保管。您可向管理人要求查詢、更正、停止使用或刪除。使用 AI 點餐時，輸入內容會傳給 AI 服務處理。閒置 2 分鐘畫面自動清空。</p>
 <textarea id="out" rows="6" hidden readonly></textarea></section>
 
-<section><h2>菜單管理</h2><div id="menu"></div>
-<div class="row"><input class="grow" id="shop" placeholder="店名"><input class="grow" id="dish" placeholder="餐點"><input type="number" id="price" placeholder="價格" min="0"><label><input type="checkbox" id="spicy">辣</label><button id="add">新增</button></div></section>
+<section><h2>菜單管理</h2><div class="row"><button id="menuLock">🔒 解鎖後可修改價格</button><span class="mute" id="menuMsg" aria-live="polite"></span></div><div id="menu"></div>
+<div class="row" id="menuAdd" hidden><input class="grow" id="shop" placeholder="店名"><input class="grow" id="dish" placeholder="餐點"><input type="number" id="price" placeholder="價格" min="0"><label><input type="checkbox" id="spicy">辣</label><button id="add">新增</button></div></section>
 </div>
 <div id="pageTicket" hidden>
 <section><h2>車票下訂單</h2>
@@ -111,6 +113,16 @@ details{border:1px solid var(--line);margin:8px 0;padding:0 12px}summary{cursor:
 <div class="row"><label>金額 <input type="number" id="pAmount" min="1" required></label><label>狀態 <select id="pPaid"><option>未付款</option><option>已付款</option></select></label><button class="go">新增</button></div>
 </form></section>
 </div></div>
+<div id="pageWc" hidden>
+<section><h2>搜尋加油站廁所</h2>
+<div class="row"><a id="wcNearGas" target="_blank" rel="noopener">📍 我附近的加油站</a></div>
+<div class="row"><a id="wcNearWc" target="_blank" rel="noopener">🚻 我附近的公共廁所</a></div>
+<div class="row"><label>縣市 <select id="wcCity"><option>臺北市</option><option>新北市</option><option>基隆市</option><option>桃園市</option><option selected>新竹市</option><option>新竹縣</option><option>苗栗縣</option><option>臺中市</option><option>彰化縣</option><option>南投縣</option><option>雲林縣</option><option>嘉義市</option><option>嘉義縣</option><option>臺南市</option><option>高雄市</option><option>屏東縣</option><option>宜蘭縣</option><option>花蓮縣</option><option>臺東縣</option><option>澎湖縣</option><option>金門縣</option><option>連江縣</option></select></label></div>
+<div class="row"><input class="grow" id="wcPlace" maxlength="60" placeholder="地點或路名（可不填）" aria-label="地點或路名"></div>
+<div class="row"><a id="wcGas" target="_blank" rel="noopener">搜尋這裡的加油站</a></div>
+<div class="row"><a id="wcWc" target="_blank" rel="noopener">搜尋這裡的廁所</a></div>
+<p class="mute">按下後會開啟 Google 地圖。「我附近」需要允許地圖使用定位。廁所能否借用、開放時間，以現場為準。各加油站營業時間可在地圖點選該站查看。</p></section>
+</div>
 </main>
 <dialog id="dlg" aria-labelledby="dlgTitle"><h2 id="dlgTitle"></h2><div id="dlgBody"></div>
 <form method="dialog" class="row end"><button value="no" id="dlgNo" autofocus></button><button value="yes" id="dlgYes" class="go"></button></form></dialog>
@@ -182,19 +194,30 @@ MORE["東門文昌雞飯"]={
 "湯類":"虱目魚丸湯:50,蘿蔔貢丸湯:50,貢丸湯:50,蘿蔔湯:35,雞肉湯:85,雞胗湯:50",
 "小菜":"客家煙腸:60,白菜魯:50,雞胗:50,燙青菜:45,單點雞腿:130,文昌雞切盤（小）:250,文昌雞切盤（大）:480",
 "外帶包裝":"一包貢丸（1斤）:210,一包魚丸（1斤）:210"};
+MORE["石家魚丸"]={
+"湯類":"包肉魚丸湯:55,無包肉魚丸湯:55,骨肉魚丸湯:70,骨肉湯:55,貢丸湯:55,香菇貢丸湯:55,燕丸湯:70,三丸湯（貢、燕、魚丸）:70",
+"飯・青菜":"魯肉飯:45,魯肉飯加蛋:60,燙青菜:50",
+"外帶包裝":"包肉魚丸（1斤）:180,無包肉魚丸（1斤）:160,原味貢丸（1斤）:190,香菇貢丸（1斤）:190,福州燕丸（1斤）:230,剝皮辣椒牛肉貢丸（半斤）*:250,牛肉貢丸（半斤）:250,芋頭貢丸（半斤）:180,NG魚丸（2斤）:330,新竹米粉（沖泡大包）:230"};
+MORE["正宗燒仙草"]={
+"冰品":"綜合冰:65,自選冰（四種料）:65,綜合仙草冰:65,自選仙草冰（四種料）:65,仙草冰:55,紅豆花生牛奶冰:65,紅豆牛奶冰:60,綠豆牛奶冰:60,布丁牛奶冰:65,芋圓冰:65,花豆冰:50,鳳梨冰:55,綠豆冰:50,紅豆冰:55",
+"豆花甜湯":"綜合豆花:55,自選豆花（三種料）:55,芋圓豆花:55,花生豆花:50,紅豆芋圓:55,紅豆湯:50,九份芋圓:55,綜合甜湯:55,自選甜湯（三種料）:55",
+"仙草":"綜合燒仙草（大碗）:55,綜合燒仙草（小碗）:45,自選燒仙草（大碗）:55,自選燒仙草（小碗）:45,純燒仙草（大碗）:50,純燒仙草（小碗）:40,綜合仙草凍（大碗）:55,綜合仙草凍（小碗）:45,自選仙草凍（大碗）:55,自選仙草凍（小碗）:45,純仙草凍（大碗）:50,純仙草凍（小碗）:40,仙草奶凍（大碗）:55,仙草奶凍（小碗）:45,仙草茶（瓶裝）:90,仙草茶（杯裝）:40,薏仁漿（瓶裝限量）:90"};
 let moreId=501;
 for(const [shop,groups] of Object.entries(MORE))for(const [group,list] of Object.entries(groups))for(const x of list.split(",")){
   const [n,price]=x.split(":");added.push({id:moreId++,shop,group,dish:n.replace("*",""),price:+price,spicy:n.endsWith("*")});
 }
 const CLOSED={"豐華小吃":[2],"東門文昌雞飯":[1,2]};
-Object.assign(INFO,{"東門文昌雞飯":{type:"麵飯類",tel:"03-522-5082",addr:"新竹市東門街114號",note:"營業時間 10:30～14:30，每週一、二公休。"},
+Object.assign(INFO,{"正宗燒仙草":{type:"冰品甜湯類",tel:"03-524-9808",addr:"新竹市東區林森路208號",note:"2027/1/1 公休。綜合冰配料：芋圓、珍珠、QQ、大豆、綠豆、硬花生；燒仙草配料：紅豆、麥片、QQ、硬花生。"},
+"石家魚丸":{type:"麵飯類",tel:"03-524-2965",addr:"新竹市東區興學街27號",note:"門牌 27、29 號。貢丸、燕丸、三丸湯等須待煮 10～20 分鐘。"},
+"東門文昌雞飯":{type:"麵飯類",tel:"03-522-5082",addr:"新竹市東門街114號",note:"營業時間 10:30～14:30，每週一、二公休。"},
 "戽斗滷肉飯":{type:"便當類",tel:"03-524-1849",addr:"新竹市仁德街88號",note:"便當為三菜一蛋，可自選配菜。本店使用國產豬肉。時價品項請先填金額再訂。"},
 "上野烤肉飯":{type:"便當類",tel:"03-534-2222",addr:"新竹市東區民生路127號",note:"單點主菜：115 元餐點一律 85 元，120 元餐點一律 95 元。現點現做，請耐心等候。"},
 "豐華小吃":{type:"便當類",addr:"新竹市東區民生路147號",note:"營業時間 11:00～13:45、17:00～20:30，週二公休。"}});
+for(const m of added)if(m.shop==="正宗燒仙草")m.cat=m.group; // 甜品不列入正餐推薦
 menu.push(...added.map(m=>({...m})));
 let cart={};
-try{const s=JSON.parse(localStorage.getItem("lunch"));if(s){menu=s.menu;cart=s.cart;const seed=s.seed||1;if(seed<5){menu=menu.filter(m=>m.shop!=="阿明便當");delete cart[1];delete cart[2]}if(seed<6){menu=menu.filter(m=>m.shop!=="巷口麵店");delete cart[3];delete cart[4]}if(seed<9){menu=menu.filter(m=>m.shop!=="小川咖哩");delete cart[5];delete cart[6]}if(seed<8)menu=menu.filter(m=>{const old=MORE[m.shop]&&m.id<500;if(old)delete cart[m.id];return !old});menu.push(...added.filter(a=>seed<(a.id>=631?11:a.id>=548?10:a.id>=501?8:a.id>=301?4:a.id>=201?3:2)&&!menu.some(m=>m.id===a.id||(m.shop===a.shop&&m.dish===a.dish))))}}catch(e){}
-const save=()=>{try{localStorage.setItem("lunch",JSON.stringify({menu,cart,seed:11}))}catch(e){}};
+try{const s=JSON.parse(localStorage.getItem("lunch"));if(s){menu=s.menu;cart=s.cart;const seed=s.seed||1;if(seed<5){menu=menu.filter(m=>m.shop!=="阿明便當");delete cart[1];delete cart[2]}if(seed<6){menu=menu.filter(m=>m.shop!=="巷口麵店");delete cart[3];delete cart[4]}if(seed<9){menu=menu.filter(m=>m.shop!=="小川咖哩");delete cart[5];delete cart[6]}if(seed<8)menu=menu.filter(m=>{const old=MORE[m.shop]&&m.id<500;if(old)delete cart[m.id];return !old});menu.push(...added.filter(a=>seed<(a.id>=674?13:a.id>=653?12:a.id>=631?11:a.id>=548?10:a.id>=501?8:a.id>=301?4:a.id>=201?3:2)&&!menu.some(m=>m.id===a.id||(m.shop===a.shop&&m.dish===a.dish))))}}catch(e){}
+const save=()=>{try{localStorage.setItem("lunch",JSON.stringify({menu,cart,seed:13}))}catch(e){}};
 const items=()=>menu.filter(m=>cart[m.id]);
 const total=()=>items().reduce((s,m)=>s+m.price*cart[m.id],0);
 const add=id=>{cart[id]=(cart[id]||0)+1;render()};
@@ -210,7 +233,9 @@ const DRINK_NOTE=`備註：50嵐常見配料主要有珍珠、波霸、椰果、
 • 布丁／冰淇淋／養樂多：多屬整份計算，通常不會像一般咀嚼料那樣免費疊加。
 • 份量說法：想調整口感可先問「料少」或「料多」；北區「料多」可能加收費用，中南部規範略有差異，點餐時直接跟店員確認最準。`;
 const catOf=m=>m.cat||m.group||(/炒飯/.test(m.dish)?"炒飯":/麵/.test(m.dish)?"麵食":/湯/.test(m.dish)?"湯品":/^(炒|蒜拌)/.test(m.dish)?"熱炒小菜":/飯|便當|咖哩/.test(m.dish)?"飯類":"其他");
-const openShops=new Set(["type:便當類","type:麵飯類","type:飲料類","林家排骨"]);
+const openShops=new Set(["type:便當類","type:麵飯類","type:飲料類","type:冰品甜湯類","林家排骨"]);
+let menuOpen=false;
+function setMenuOpen(v){menuOpen=v;$("menuAdd").hidden=!v;$("menuLock").textContent=v?"🔓 修改完畢，上鎖":"🔒 解鎖後可修改價格";$("menuMsg").textContent="";render()}
 function render(){
   const shops=[...new Set(menu.map(m=>m.shop))];
   const shopBox=shop=>{
@@ -218,9 +243,9 @@ function render(){
     const fold=(key,title,...kids)=>el("details",{open:openShops.has(key),ontoggle:e=>{openShops[e.target.open?"add":"delete"](key)}},el("summary",{},title),...kids);
     const dishRow=m=>el("div",{className:"row"},
         el("span",{className:"grow"},`${m.dish}${m.spicy?"（辣）":""}`),
-        el("input",{type:"number",min:0,value:m.price,ariaLabel:m.dish+"價格",onchange:e=>{m.price=Math.max(0,+e.target.value||0);render()}}),
+        el("input",{type:"number",min:0,value:m.price,disabled:!menuOpen,ariaLabel:m.dish+"價格",onchange:e=>{m.price=Math.max(0,+e.target.value||0);render()}}),
         el("button",{textContent:"加入",onclick:()=>add(m.id)}),
-        el("button",{textContent:"刪除",onclick:async()=>{if($("dlg").open||!await ask("刪除餐點",`確定刪除 ${m.shop} 的 ${m.dish}？`,"刪除","取消"))return;menu=menu.filter(x=>x!==m);delete cart[m.id];render()}}));
+        el("button",{textContent:"刪除",hidden:!menuOpen,onclick:async()=>{if($("dlg").open||!await ask("刪除餐點",`確定刪除 ${m.shop} 的 ${m.dish}？`,"刪除","取消"))return;menu=menu.filter(x=>x!==m);delete cart[m.id];render()}}));
     const bySize=g=>{
       const sizes=["中","大"].map(s=>[s,g.filter(m=>m.cat&&m.dish.endsWith(`（${s}）`))]).filter(([,x])=>x.length);
       const rest=g.filter(m=>!sizes.some(([,x])=>x.includes(m)));
@@ -229,14 +254,14 @@ function render(){
     const cats=[...new Set(list.map(catOf))];
     const box=el("details",{open:openShops.has(shop),ontoggle:e=>{if(e.target===e.currentTarget)openShops[e.target.open?"add":"delete"](shop)}},
       el("summary",{},`${shop}（${list.length} 項）`),
-      ...(INFO[shop]?[el("p",{className:"mute"},...(INFO[shop].tel?["電話 ",el("a",{href:"tel:"+INFO[shop].tel.replace(/-/g,""),textContent:INFO[shop].tel}),"　"]:[]),"地址 ",el("a",{href:"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(INFO[shop].addr),target:"_blank",rel:"noopener",textContent:INFO[shop].addr}))]:[]),
+      ...(INFO[shop]?.addr?[el("p",{className:"mute"},...(INFO[shop].tel?["電話 ",el("a",{href:"tel:"+INFO[shop].tel.replace(/-/g,""),textContent:INFO[shop].tel}),"　"]:[]),"地址 ",el("a",{href:"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(INFO[shop].addr),target:"_blank",rel:"noopener",textContent:INFO[shop].addr}))]:[]),
       ...(INFO[shop]?.note?[el("p",{className:"mute"},INFO[shop].note)]:[]),
       ...(shop==="50嵐 新竹南大店"?[el("p",{className:"mute drinknote",textContent:DRINK_NOTE})]:[]),
       ...(cats.length>1?cats.map(c=>{const g=list.filter(m=>catOf(m)===c);return fold(shop+"/"+c,`${c}（${g.length} 項）`,...bySize(g))}):list.map(dishRow)));
     return box;
   };
   const typeOf=s=>INFO[s]?.type||(/便當|排骨/.test(s)?"便當類":/麵|飯|咖哩/.test(s)?"麵飯類":/茶|嵐|飲/.test(s)?"飲料類":"其他");
-  $("menu").replaceChildren(...["便當類","麵飯類","飲料類","其他"].flatMap(t=>{
+  $("menu").replaceChildren(...["便當類","麵飯類","飲料類","冰品甜湯類","其他"].flatMap(t=>{
     const group=shops.filter(s=>typeOf(s)===t),key="type:"+t;
     return group.length?[el("details",{open:openShops.has(key),ontoggle:e=>{openShops[e.target.open?"add":"delete"](key)}},el("summary",{},`${t}（${group.length} 家）`),...group.map(shopBox))]:[];
   }));
@@ -267,11 +292,49 @@ $("time").onchange=checkPeak;
 $("clear").onclick=()=>{resetOrderPage();$("status").textContent=""};
 function tab(name){
   $("lock").hidden=true;
-  for(const n of ["Order","Log","Ticket","Pay"]){
+  for(const n of ["Order","Log","Ticket","Pay","Wc"]){
     const on=n===name;$("page"+n).hidden=!on;$("tab"+n).classList.toggle("go",on);$("tab"+n).setAttribute("aria-pressed",on);
   }
 }
 let saved=null;
+async function checkPw(pw){
+  let t={n:0,until:0};try{t=JSON.parse(localStorage.getItem("pwTry"))||t}catch(e){}
+  const wait=Math.ceil((t.until-Date.now())/1000);
+  if(wait>0)return`錯誤次數太多，請 ${wait} 秒後再試。`;
+  const ok=await hash(pw)===saved;
+  if(!ok){t.n++;if(t.n>=5)t={n:0,until:Date.now()+60000}}
+  try{localStorage.setItem("pwTry",JSON.stringify(ok?{n:0,until:0}:t))}catch(e){}
+  return ok?"":t.until>Date.now()?"密碼錯誤 5 次，鎖定 60 秒。":"密碼錯誤。";
+}
+$("menuLock").onclick=async()=>{
+  if($("dlg").open)return;
+  if(menuOpen){setMenuOpen(false);return}
+  const say=t=>$("menuMsg").textContent=t;
+  try{
+    const snap=await (await window.claude.use("db")).doc("settings/lock").get();
+    if(!snap.exists){if(snap.metadata?.fromCache)throw 0;setMenuOpen(true);say("尚未設定密碼，請到「訂單紀錄」設定。");return}
+    saved=snap.data().hash;
+  }catch(e){say("無法讀取密碼設定，暫時不能修改。");return}
+  const input=el("input",{type:"password",ariaLabel:"密碼",autocomplete:"off"});
+  const yes=ask("解鎖菜單修改","","解鎖","取消");
+  $("dlgBody").replaceChildren(el("label",{},"密碼 ",input));
+  if(!await yes)return;
+  const bad=await checkPw(input.value);
+  if(bad)say(bad);else setMenuOpen(true);
+};
+// 閒置 2 分鐘自動恢復原狀
+const IDLE_MS=120000,DEFAULT_OPEN=[...openShops];
+let lastAct=Date.now();
+for(const ev of ["pointerdown","pointermove","keydown","input","scroll","touchstart","wheel"])addEventListener(ev,()=>lastAct=Date.now(),{capture:true,passive:true});
+function idleReset(){
+  if($("dlg").open)$("dlg").close("");
+  pending=null;openShops.clear();DEFAULT_OPEN.forEach(k=>openShops.add(k));
+  for(const id of ["shop","dish","price","wcPlace","fName"])$(id).value="";
+  $("tForm").reset();$("pForm").reset();$("pDay").value=ymd(Date.now());$("status").textContent="";
+  $("logBody").hidden=$("payBody").hidden=true;
+  setMenuOpen(false);resetOrderPage();wcLinks();tab("Order");scrollTo(0,0);
+}
+setInterval(()=>{if(Date.now()-lastAct>=IDLE_MS){lastAct=Date.now();idleReset()}},1000);
 const hash=async t=>[...new Uint8Array(await crypto.subtle.digest("SHA-256",new TextEncoder().encode("order-log:"+t)))].map(b=>b.toString(16).padStart(2,"0")).join("");
 async function openLock(){
   $("logBody").hidden=$("payBody").hidden=true;$("lock").hidden=false;$("lockForm").hidden=true;$("lockRetry").hidden=true;
@@ -292,15 +355,7 @@ $("lockForm").onsubmit=async e=>{
   e.preventDefault();
   const pw=$("pw").value,say=t=>$("lockMsg").textContent=t;
   try{
-    if(saved){
-      let t={n:0,until:0};try{t=JSON.parse(localStorage.getItem("pwTry"))||t}catch(e){}
-      const wait=Math.ceil((t.until-Date.now())/1000);
-      if(wait>0){say(`錯誤次數太多，請 ${wait} 秒後再試。`);return}
-      const ok=await hash(pw)===saved;
-      if(!ok){t.n++;if(t.n>=5)t={n:0,until:Date.now()+60000}}
-      try{localStorage.setItem("pwTry",JSON.stringify(ok?{n:0,until:0}:t))}catch(e){}
-      if(!ok){$("pw").value="";say(t.until>Date.now()?"密碼錯誤 5 次，鎖定 60 秒。":"密碼錯誤。");return}
-    }
+    if(saved){const bad=await checkPw(pw);if(bad){$("pw").value="";say(bad);return}}
     else{
       if(pw.length<6){say("密碼至少要 6 個字。");return}
       if(pw!==$("pw2").value){say("兩次輸入的密碼不一樣。");return}
@@ -397,12 +452,12 @@ $("order").onclick=async()=>{
   const name=$("name").value.trim(),list=items();
   if(!list.length){$("status").textContent="請先點餐。";return}
   const free=list.find(m=>!m.price);
-  if(free){$("status").textContent=`「${free.dish}」還沒有金額，請先到下面的菜單管理填入價格。`;return}
+  if(free){$("status").textContent=`「${free.dish}」還沒有金額，請先到下面的菜單管理解鎖並填入價格。`;return}
   if(!name){$("status").textContent="請輸入訂餐人姓名。";$("name").focus();return}
   const order={name,empId:$("empId").value.trim(),dept:$("dept").value.trim(),time:$("time").value,total:total(),spicy:$("addspicy").checked,utensils:$("utensils").checked,items:list.map(m=>({shop:m.shop,dish:m.dish,price:m.price,qty:cart[m.id]}))};
   const text=`您好，我要訂餐（訂餐人：${name}，${order.time} 取）\n`+order.items.map(i=>`${i.shop}：${i.dish} × ${i.qty}`).join("\n")+`${noteOf(order)?"\n備註："+noteOf(order):""}\n合計 ${order.total} 元，謝謝！`;
   const detail=[`訂餐人：${name}${who(order)?"（"+who(order)+"）":""}`,`取餐時間：${order.time||"未填"}`,"",...order.items.map(i=>`${i.shop}｜${i.dish} × ${i.qty}　${i.price*i.qty} 元`),"",`備註：${noteOf(order)||"無"}`,`合計：${order.total} 元`].join("\n");
-  if($("dlg").open||!await ask("請確認餐點是否正確",[...new Set(list.map(m=>m.shop))].filter(x=>CLOSED[x]?.includes(new Date().getDay())).map(x=>`注意：${x} 今天公休！\n`).join("")+detail,"正確，送出","返回修改"))return;
+  if($("dlg").open||!await ask("請確認餐點是否正確",[...new Set(list.map(m=>m.shop))].filter(x=>CLOSED[x]?.includes(new Date().getDay())||x==="正宗燒仙草"&&ymd(Date.now())==="2027-01-01").map(x=>`注意：${x} 今天公休！\n`).join("")+detail,"正確，送出","返回修改"))return;
   const show=msg=>{$("status").textContent=msg;$("out").value=text;$("out").hidden=false};
   if(!db){show(`合計 ${order.total} 元。資料庫未連線，這筆沒有存檔。`);return}
   busy=true;$("order").disabled=true;$("status").textContent="儲存中…";
@@ -730,6 +785,14 @@ $("pForm").onsubmit=async e=>{
   try{await payStore.doc("bills/"+Date.now()).set(r);$("pForm").reset();payNow();$("pDay").value=r.date;showPay();pSay(`已新增 ${r.name} ${r.amount} 元。`)}
   catch(err){pSay("儲存失敗，請再試一次。")}
 };
+const mapUrl=q=>"https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q);
+function wcLinks(){
+  const p=$("wcPlace").value.trim();
+  $("wcNearGas").href=mapUrl("附近的加油站");$("wcNearWc").href=mapUrl("附近的公共廁所");
+  $("wcGas").href=mapUrl($("wcCity").value+p+" 加油站");$("wcWc").href=mapUrl($("wcCity").value+p+" 公共廁所");
+}
+$("wcPlace").oninput=$("wcCity").onchange=wcLinks;wcLinks();
+$("tabWc").onclick=()=>tab("Wc");
 $("tabPay").onclick=()=>{tab("Pay");openLock();loadPay()};
 render();
 function tick(){
