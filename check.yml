@@ -1,0 +1,16 @@
+name: 每月檢查網頁
+
+on:
+  schedule:
+    - cron: "0 1 1 * *"   # 每月 1 日 台灣時間 09:00（這裡用 UTC）
+  workflow_dispatch:       # 可以手動按按鈕執行
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 check.py
